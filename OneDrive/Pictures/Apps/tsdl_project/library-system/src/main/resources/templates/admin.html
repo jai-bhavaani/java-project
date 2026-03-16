@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Library System - Admin</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <script th:src="@{/js/theme.js}"></script>
+</head>
+<body>
+<div class="glass-container">
+    <div class="header-section">
+        <h1>Admin Dashboard</h1>
+        <a href="/" class="nav-btn">Back to Library</a>
+    </div>
+
+
+    <!-- Admin Stats Grid -->
+    <div class="stats-grid" style="margin-top: 1rem;">
+        <div class="stat-card">
+            <span class="stat-label">Total Inventory</span>
+            <div class="stat-value">
+                <span class="stat-icon">📊</span>
+                <span th:text="${totalBooks}">0</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">On Loan</span>
+            <div class="stat-value">
+                <span class="stat-icon">📤</span>
+                <span th:text="${activeBorrows}">0</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Overdue</span>
+            <div class="stat-value">
+                <span class="stat-icon">⏰</span>
+                <span th:text="${overdueCount}">0</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" id="add-book-section" th:style="${activeTab == 'inventory' ? '' : 'display: none;'}">
+        <h3 style="margin-bottom: 1.5rem;">Add New Book</h3>
+        <form method="post" action="/admin/books">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" name="title" placeholder="Enter book title" required>
+                </div>
+                <div class="form-group">
+                    <label>Author</label>
+                    <input type="text" name="author" placeholder="Enter author name" required>
+                </div>
+                <div class="form-group">
+                    <label>ISBN</label>
+                    <input type="text" name="isbn" placeholder="Enter ISBN" required>
+                </div>
+                <div class="form-group">
+                    <label>Total Copies</label>
+                    <input type="number" name="totalCopies" placeholder="Number of copies" required min="1">
+                </div>
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1rem;">Add to Inventory</button>
+        </form>
+    </div>
+
+    <!-- View Toggle -->
+    <div class="tab-toggle">
+        <button class="tab-btn" th:classappend="${activeTab == 'inventory' ? 'active' : ''}" onclick="switchTab('inventory')">Book Inventory</button>
+        <button class="tab-btn" th:classappend="${activeTab == 'students' ? 'active' : ''}" onclick="switchTab('students')">Student Management</button>
+    </div>
+
+    <!-- Inventory View -->
+    <div id="inventory-view" th:style="${activeTab == 'inventory' ? '' : 'display: none;'}">
+        <h3 style="margin-top: 1rem; margin-bottom: 1.5rem;">Current Inventory</h3>
+        <table class="table-stats">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Author</th>
+                <th>ISBN</th>
+                <th>Availability</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="book : ${books}">
+                <td th:text="${book.id}"></td>
+                <td style="font-weight: 600;" th:text="${book.title}"></td>
+                <td th:text="${book.author}"></td>
+                <td style="font-family: monospace;" th:text="${book.isbn}"></td>
+                <td>
+                    <span class="badge badge-success" th:text="${book.availableCopies + ' / ' + book.totalCopies}"></span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Student Management View -->
+    <div id="students-view" th:style="${activeTab == 'students' ? '' : 'display: none;'}">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; margin-bottom: 1.5rem;">
+            <h3>Borrowing Records</h3>
+            <form method="get" action="/admin" style="display: flex; gap: 0.5rem; max-width: 400px; width: 100%;">
+                <input type="text" name="studentSearch" th:value="${studentSearch}" placeholder="Search by Student Name, ID or Book" style="padding: 0.5rem 1rem;">
+                <button type="submit" class="btn-primary" style="padding: 0.5rem 1rem;">Search</button>
+            </form>
+        </div>
+        
+        <table class="table-stats">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Student Details</th>
+                <th>Book Title</th>
+                <th>Borrow Date</th>
+                <th>Due Date</th>
+                <th>Status</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="transaction : ${transactions}">
+                <td th:text="${transaction.id}"></td>
+                <td>
+                    <div style="font-weight: 600;" th:text="${transaction.student.name}"></div>
+                    <div style="font-size: 0.75rem; color: var(--text-secondary);">
+                        <span th:text="${transaction.student.studentId}"></span> | 
+                        <span th:text="${transaction.student.major}"></span>
+                    </div>
+                </td>
+                <td th:text="${transaction.book.title}"></td>
+                <td th:text="${transaction.borrowDate}"></td>
+                <td th:text="${transaction.dueDate}"></td>
+                <td>
+                    <span th:class="${transaction.returnDate == null ? 'badge badge-info' : 'badge badge-success'}"
+                          th:text="${transaction.returnDate == null ? 'Active' : 'Returned'}">
+                    </span>
+                    <div th:if="${transaction.returnDate == null && transaction.isOverdue(nowDate)}" 
+                         class="badge badge-danger" style="margin-top: 4px; font-size: 0.7rem;">OVERDUE</div>
+                </td>
+            </tr>
+            <tr th:if="${transactions.isEmpty()}">
+                <td colspan="6" class="text-center" style="padding: 3rem; color: var(--text-secondary);">No borrowing records found.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Theme Toggle -->
+<div class="theme-toggle-wrapper">
+    <button id="theme-toggle" class="theme-toggle-btn">☀️</button>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    document.addEventListener('DOMContentLoaded', () => {
+        const success = [[${param.success != null}]];
+        const error = [[${error}]];
+        
+        if (success) {
+            showToast('Book added to inventory!', 'success');
+        } else if (error) {
+            showToast(error, 'error');
+        }
+    });
+
+    function switchTab(tab) {
+        document.getElementById('inventory-view').style.display = tab === 'inventory' ? 'block' : 'none';
+        document.getElementById('students-view').style.display = tab === 'students' ? 'block' : 'none';
+        document.getElementById('add-book-section').style.display = tab === 'inventory' ? 'block' : 'none';
+        
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('active');
+            if (btn.textContent.trim().toLowerCase().includes(tab)) {
+                btn.classList.add('active');
+            }
+        });
+    }
+    /*]]>*/
+</script>
+</body>
+</html>

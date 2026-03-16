@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Library System - Dashboard</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <script th:src="@{/js/theme.js}"></script>
+    <script th:src="@{/js/search-enhancements.js}"></script>
+</head>
+<body>
+<div class="glass-container">
+    <div class="header-section">
+        <h1>Library Dashboard</h1>
+        <div style="display: flex; align-items: center; gap: 1.5rem;">
+            <!-- Return Form integrated into header -->
+            <form method="post" action="/return" style="display: flex; gap: 0.5rem; align-items: center;">
+                <input type="number" name="transactionId" placeholder="Return ID" required style="width: 120px; padding: 0.5rem 0.75rem; font-size: 0.85rem;">
+                <button type="submit" class="btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem; background: var(--primary-gradient);">Return</button>
+            </form>
+            <a href="/admin" class="nav-btn">Admin View</a>
+        </div>
+    </div>
+
+
+    <div class="alert alert-info">
+        <strong>Demo Data:</strong> Registered Students IDs = 1 (Alice), 2 (Bob). Use these to test borrowing!
+    </div>
+
+    <!-- Insights Dashboard Grid -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span class="stat-label">Total Books</span>
+            <div class="stat-value">
+                <span class="stat-icon">📚</span>
+                <span th:text="${totalBooks}">120</span>
+            </div>
+            <div class="stat-trend trend-up">✦ System Active</div>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Active Borrows</span>
+            <div class="stat-value">
+                <span class="stat-icon">🔖</span>
+                <span th:text="${activeBorrows}">15</span>
+            </div>
+            <div class="stat-trend">⚡ Live Tracking</div>
+        </div>
+        <div class="stat-card" th:style="${overdueCount > 0 ? 'border-color: rgba(239, 68, 68, 0.4)' : ''}">
+            <span class="stat-label">Overdue Alerts</span>
+            <div class="stat-value">
+                <span class="stat-icon" th:text="${overdueCount > 0 ? '⚠️' : '✅'}">✅</span>
+                <span th:text="${overdueCount}">0</span>
+            </div>
+            <div th:class="${overdueCount > 0 ? 'stat-trend trend-warning' : 'stat-trend trend-up'}" 
+                 th:text="${overdueCount > 0 ? 'Requires Action' : 'All Clear'}">
+                All Clear
+            </div>
+        </div>
+    </div>
+
+    <form class="search-form" method="get" action="/">
+        <input type="search" name="search" placeholder="Search Books by Title or Author" autocomplete="off">
+        <button class="btn-primary" type="submit">Search</button>
+        <div id="search-suggestions" class="suggestions-dropdown"></div>
+    </form>
+
+    <table class="table-stats">
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Author</th>
+            <th>ISBN</th>
+            <th>Availability</th>
+            <th>Action</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="book : ${books}">
+            <td th:text="${book.id}"></td>
+            <td>
+                <span th:text="${book.title}" style="font-weight: 600;"></span>
+                <span th:if="${param.search != null}" class="badge-mini" style="background: rgba(34, 197, 94, 0.2); color: #22c55e;">Match</span>
+            </td>
+            <td th:text="${book.author}"></td>
+            <td style="font-family: monospace;" th:text="${book.isbn}"></td>
+            <td>
+                <span th:class="${book.availableCopies > 0 ? 'badge badge-success' : 'badge badge-danger'}"
+                      th:text="${book.availableCopies + ' / ' + book.totalCopies}">
+                </span>
+            </td>
+            <td>
+                <form method="post" action="/borrow" style="display: flex; gap: 0.5rem;">
+                    <input type="hidden" name="bookId" th:value="${book.id}"/>
+                    <input type="number" name="studentId" placeholder="User ID" required style="width: 80px;">
+                    <button type="submit" class="btn-primary" style="padding: 0.5rem 1rem; font-size: 0.8rem;" th:disabled="${book.availableCopies == 0}">Borrow</button>
+                </form>
+            </td>
+        </tr>
+
+        <!-- Recommendation Rows -->
+        <tr th:each="book : ${recommendations}" style="background: rgba(168, 85, 247, 0.03);">
+            <td th:text="${book.id}"></td>
+            <td>
+                <span th:text="${book.title}" style="font-weight: 600; color: var(--text-primary);"></span>
+                <span class="badge-mini" style="background: rgba(168, 85, 247, 0.2); color: #a855f7;">Similar</span>
+            </td>
+            <td th:text="${book.author}"></td>
+            <td style="font-family: monospace;" th:text="${book.isbn}"></td>
+            <td>
+                <span th:class="${book.availableCopies > 0 ? 'badge badge-success' : 'badge badge-danger'}"
+                      th:text="${book.availableCopies + ' / ' + book.totalCopies}">
+                </span>
+            </td>
+            <td>
+                <form method="post" action="/borrow" style="display: flex; gap: 0.5rem;">
+                    <input type="hidden" name="bookId" th:value="${book.id}"/>
+                    <input type="number" name="studentId" placeholder="User ID" required style="width: 80px;">
+                    <button type="submit" class="btn-primary" style="padding: 0.5rem 1rem; font-size: 0.8rem;" th:disabled="${book.availableCopies == 0}">Borrow</button>
+                </form>
+            </td>
+        </tr>
+
+        <tr th:if="${books.isEmpty() && (recommendations == null || recommendations.isEmpty())}">
+            <td colspan="6" class="text-center" style="padding: 3rem; color: var(--text-secondary);">No books available matching your search. <a href="/admin" style="color: #a855f7;">Add some!</a></td>
+        </tr>
+        </tbody>
+    </table>
+    
+
+</div>
+
+<!-- Theme Toggle -->
+<div class="theme-toggle-wrapper">
+    <button id="theme-toggle" class="theme-toggle-btn">☀️</button>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    document.addEventListener('DOMContentLoaded', () => {
+        const success = [[${param.success != null}]];
+        const error = [[${error}]];
+        
+        if (success) {
+            showToast('Action completed successfully!', 'success');
+        } else if (error) {
+            showToast(error, 'error');
+        }
+    });
+    /*]]>*/
+</script>
+</body>
+</html>
